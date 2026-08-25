@@ -2,6 +2,10 @@
 
 API REST profissional para gerenciamento de usuários — MVP desenvolvido para a disciplina de Desenvolvimento Back-end.
 
+
+<img width="940" height="787" alt="api-connect-img" src="https://github.com/user-attachments/assets/933acb68-8b9a-48ee-a6e9-fe7dbee41e81" />
+
+
 ## Objetivo
 
 Fornecer uma base funcional de API REST seguindo os padrões HTTP e arquitetura RESTful, permitindo operações de criação, leitura, atualização e remoção (CRUD) de registros de usuários.
@@ -89,6 +93,6 @@ As rotas `POST` e `PUT` exigem os campos `name` e `email`. Caso faltem, retornam
 
 Acesse `http://localhost:3000/` para utilizar a interface web integrada (cadastro, listagem, edição e exclusão com exibição das respostas JSON em tempo real).
 
-## Autor
+## Autora
 
-- Repositório: `api-connect-[seu-nome]`
+- Letícia Geovú
