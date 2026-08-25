@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Connect — Interface</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,sans-serif}
+  body{margin:0;padding:2rem;background:#0f172a;color:#e2e8f0}
+  h1{font-weight:700;margin-bottom:.25rem;color:#38bdf8}
+  .subtitle{color:#94a3b8;margin-bottom:1.5rem}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:1rem;padding:1.5rem;margin-bottom:1.5rem}
+  label{display:block;font-size:.875rem;color:#cbd5e1;margin:.5rem 0 .25rem}
+  input{width:100%;padding:.6rem .75rem;border:1px solid #475569;border-radius:.5rem;background:#0f172a;color:#f8fafc}
+  .row{display:flex;gap:.5rem;align-items:flex-end;flex-wrap:wrap}
+  button{padding:.65rem 1rem;border:none;border-radius:.5rem;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer}
+  button:hover{background:#0ea5e9}
+  button.secondary{background:#334155;color:#e2e8f0}
+  button.secondary:hover{background:#475569}
+  table{width:100%;border-collapse:collapse;margin-top:1rem}
+  th,td{padding:.75rem;text-align:left;border-bottom:1px solid #334155}
+  th{color:#93c5fd;font-weight:600}
+  .badge{display:inline-block;padding:.25rem .5rem;border-radius:9999px;font-size:.75rem;font-weight:700}
+  .ok{background:#15803d;color:#fff}
+  .err{background:#b91c1c;color:#fff}
+  .actions{display:flex;gap:.25rem}
+  .json-box{background:#111827;padding:1rem;border-radius:.5rem;font-family:monospace;font-size:.875rem;overflow:auto;max-height:200px;color:#a5f3fc}
+</style>
+</head>
+<body>
+<h1>API Connect <span style="font-weight:400;color:#94a3b8;font-size:.85em">— Interface</span></h1>
+<p class="subtitle">Consome a API em <strong>http://localhost:3000</strong></p>
+
+<div class="card">
+  <h2>Cadastro / Atualização</h2>
+  <form id="formUser" onsubmit="event.preventDefault(); saveUser();">
+    <input type="hidden" id="idEdit" value="">
+    <div class="row">
+      <div style="flex:1;min-width:200px">
+        <label for="name">Nome</label>
+        <input id="name" placeholder="Nome completo" required>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" placeholder="email@exemplo.com" required>
+      </div>
+      <button type="submit">Salvar</button>
+      <button type="button" class="secondary" onclick="clearForm()">Limpar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Lista de Usuários</h2>
+  <button onclick="loadUsers()">Atualizar lista</button>
+  <table id="tableUsers">
+    <thead><tr><th>ID</th><th>Nome</th><th>E-mail</th><th>Ações</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Resposta da API (JSON)</h2>
+  <pre class="json-box" id="output">Clique em "Atualizar lista" ou salve um usuário.</pre>
+  <div id="statusMsg"></div>
+</div>
+
+<script>
+const API = 'http://localhost:3000';
+
+async function loadUsers() {
+  try {
+    const res = await fetch(API + '/users');
+    const data = await res.json();
+    renderTable(Array.isArray(data) ? data : data.data || []);
+    showJSON(res.status + ' ' + res.statusText, data);
+  } catch (e) { showJSON('Erro', { error: e.message }); }
+}
+
+function renderTable(users) {
+  const tbody = document.querySelector('#tableUsers tbody');
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td>${u.id}</td>
+      <td>${u.name}</td>
+      <td>${u.email}</td>
+      <td class="actions">
+        <button onclick="editUser(${u.id})">Editar</button>
+        <button class="secondary" onclick="deleteUser(${u.id})">Excluir</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function saveUser() {
+  const id = document.getElementById('idEdit').value;
+  const payload = {
+    name: document.getElementById('name').value.trim(),
+    email: document.getElementById('email').value.trim()
+  };
+  try {
+    const url = id ? API + '/users/' + id : API + '/users';
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    showJSON(res.status + ' ' + res.statusText, data);
+    if (res.ok) { clearForm(); loadUsers(); }
+  } catch (e) { showJSON('Erro de rede', { error: e.message }); }
+}
+
+async function editUser(id) {
+  try {
+    const res = await fetch(API + '/users/' + id);
+    const data = await res.json();
+    const u = data.data || data;
+    document.getElementById('idEdit').value = u.id || id;
+    document.getElementById('name').value = u.name || '';
+    document.getElementById('email').value = u.email || '';
+    showJSON(res.status + ' ' + res.statusText, data);
+  } catch (e) { showJSON('Erro', { error: e.message }); }
+}
+
+async function deleteUser(id) {
+  try {
+    const res = await fetch(API + '/users/' + id, { method: 'DELETE' });
+    showJSON(res.status + ' ' + res.statusText, { message: 'Removido com sucesso' });
+    if (res.ok) loadUsers();
+  } catch (e) { showJSON('Erro', { error: e.message }); }
+}
+
+function clearForm() {
+  document.getElementById('formUser').reset();
+  document.getElementById('idEdit').value = '';
+}
+
+function showJSON(status, obj) {
+  document.getElementById('output').textContent = JSON.stringify(obj, null, 2);
+  const msg = document.getElementById('statusMsg');
+  msg.innerHTML = `<span class="badge ${status.startsWith('2')||status.startsWith('20') ? 'ok' : 'err'}">${status}</span>`;
+}
+
+loadUsers();
+</script>
+</body>
+</html>
